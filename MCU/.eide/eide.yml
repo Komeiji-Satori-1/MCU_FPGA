@@ -3,7 +3,8 @@ name: MCU
 type: ARM
 deviceName: null
 packDir: null
-srcDirs: []
+srcDirs:
+  - FPGA_SPI
 virtualFolder:
   name: <virtual_root>
   files: []
