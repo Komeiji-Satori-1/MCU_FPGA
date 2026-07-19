@@ -1,0 +1,36 @@
+# Quartus project outputs
+/db/
+/incremental_db/
+/output_files/
+/simulation/
+/*.qws
+/*.rpt
+/*.smsg
+/*.summary
+/*.done
+/*.pin
+/*.fit
+/*.map
+/*.sta
+/*.eqn
+/*.sof
+/*.pof
+/*.jic
+/*.rbf
+/*.cdf
+/*.jdi
+
+# ModelSim / Questa
+/work/
+/transcript
+/*.wlf
+/*.ucdb
+/*.vcd
+/*.log
+
+# Editor / OS noise
+*.bak
+*.orig
+*.rej
+.DS_Store
+Thumbs.db
