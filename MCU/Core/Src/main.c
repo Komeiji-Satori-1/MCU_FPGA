@@ -59,6 +59,120 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+static void SPI_Delay(void)
+{
+  volatile uint32_t delay = 24U;
+
+  while (delay-- > 0U)
+  {
+    __NOP();
+  }
+}
+
+static void UART3_SendString(const char *text)
+{
+  uint16_t length = 0U;
+
+  if (text == NULL)
+  {
+    return;
+  }
+
+  while (text[length] != '\0')
+  {
+    length++;
+  }
+
+  if (length > 0U)
+  {
+    (void)HAL_UART_Transmit(&huart3, (uint8_t *)text, length, HAL_MAX_DELAY);
+  }
+}
+
+static void UART3_SendHex8(uint8_t value)
+{
+  static const char hex[] = "0123456789ABCDEF";
+  char text[5];
+
+  text[0] = '0';
+  text[1] = 'x';
+  text[2] = hex[(value >> 4) & 0x0FU];
+  text[3] = hex[value & 0x0FU];
+  text[4] = '\0';
+
+  UART3_SendString(text);
+}
+
+static void FPGA_ResetPulse(void)
+{
+  HAL_GPIO_WritePin(FPGA_RST_GPIO_Port, FPGA_RST_Pin, GPIO_PIN_RESET);
+  HAL_Delay(10U);
+  HAL_GPIO_WritePin(FPGA_RST_GPIO_Port, FPGA_RST_Pin, GPIO_PIN_SET);
+  HAL_Delay(10U);
+}
+
+static uint8_t FPGA_SPI_TransferByte(uint8_t tx_value)
+{
+  uint8_t rx_value = 0U;
+  uint8_t bit_index = 0U;
+
+  for (bit_index = 0U; bit_index < 8U; bit_index++)
+  {
+    HAL_GPIO_WritePin(MOSI_GPIO_Port, MOSI_Pin, (tx_value & 0x80U) ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    tx_value <<= 1;
+    SPI_Delay();
+
+    HAL_GPIO_WritePin(SCK_GPIO_Port, SCK_Pin, GPIO_PIN_SET);
+    SPI_Delay();
+
+    rx_value <<= 1;
+    if (HAL_GPIO_ReadPin(MISO_GPIO_Port, MISO_Pin) == GPIO_PIN_SET)
+    {
+      rx_value |= 0x01U;
+    }
+
+    HAL_GPIO_WritePin(SCK_GPIO_Port, SCK_Pin, GPIO_PIN_RESET);
+    SPI_Delay();
+  }
+
+  return rx_value;
+}
+
+static uint8_t FPGA_SPI_SendCommand(uint8_t command)
+{
+  uint8_t readback = 0U;
+
+  HAL_GPIO_WritePin(NSS_GPIO_Port, NSS_Pin, GPIO_PIN_RESET);
+  SPI_Delay();
+  readback = FPGA_SPI_TransferByte(command);
+  SPI_Delay();
+  HAL_GPIO_WritePin(NSS_GPIO_Port, NSS_Pin, GPIO_PIN_SET);
+  SPI_Delay();
+
+  return readback;
+}
+
+static uint8_t FPGA_CommandFromKey(uint8_t key)
+{
+  switch (key)
+  {
+    case '1':
+      return 0x01U;
+    case '2':
+      return 0x02U;
+    case '3':
+      return 0x04U;
+    case '4':
+      return 0x08U;
+    case '0':
+      return 0x00U;
+    case 'a':
+    case 'A':
+      return 0x0FU;
+    default:
+      return 0xFFU;
+  }
+}
 
 /* USER CODE END 0 */
 
@@ -97,6 +211,9 @@ int main(void)
   MX_USART3_UART_Init();
   MX_DAC1_Init();
   /* USER CODE BEGIN 2 */
+  FPGA_ResetPulse();
+  UART3_SendString("\r\n[FPGA] software SPI ready\r\n");
+  UART3_SendString("[FPGA] keys: 1-4 led, 0 off, a all on, r reset\r\n");
 
   /* USER CODE END 2 */
 
@@ -107,6 +224,34 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    uint8_t rx_byte = 0U;
+    uint8_t command = 0U;
+    uint8_t readback = 0U;
+
+    if (HAL_UART_Receive(&huart3, &rx_byte, 1U, 10U) == HAL_OK)
+    {
+      if (rx_byte == 'r' || rx_byte == 'R')
+      {
+        UART3_SendString("[FPGA] reset\r\n");
+        FPGA_ResetPulse();
+        continue;
+      }
+
+      command = FPGA_CommandFromKey(rx_byte);
+      if (command != 0xFFU)
+      {
+        readback = FPGA_SPI_SendCommand(command);
+        UART3_SendString("[FPGA] tx=");
+        UART3_SendHex8(command);
+        UART3_SendString(" rx=");
+        UART3_SendHex8(readback);
+        UART3_SendString("\r\n");
+      }
+      else if (rx_byte != '\r' && rx_byte != '\n')
+      {
+        UART3_SendString("[FPGA] unknown cmd\r\n");
+      }
+    }
   }
   /* USER CODE END 3 */
 }

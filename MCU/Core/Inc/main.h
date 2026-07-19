@@ -58,12 +58,22 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
+#define FPGA_RST_Pin GPIO_PIN_9
+#define FPGA_RST_GPIO_Port GPIOI
+#define MOSI_Pin GPIO_PIN_1
+#define MOSI_GPIO_Port GPIOC
+#define MISO_Pin GPIO_PIN_2
+#define MISO_GPIO_Port GPIOC
 #define ADC_C_Pin GPIO_PIN_0
 #define ADC_C_GPIO_Port GPIOA
 #define DAC_A_Pin GPIO_PIN_4
 #define DAC_A_GPIO_Port GPIOA
 #define DAC_B_Pin GPIO_PIN_5
 #define DAC_B_GPIO_Port GPIOA
+#define NSS_Pin GPIO_PIN_11
+#define NSS_GPIO_Port GPIOA
+#define SCK_Pin GPIO_PIN_12
+#define SCK_GPIO_Port GPIOA
 /* USER CODE BEGIN Private defines */
 
 /* USER CODE END Private defines */
